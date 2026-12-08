@@ -1,0 +1,13 @@
+# Build output
+build/
+build-*/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Editors, OS
+.vscode/
+.cache/
+.DS_Store
