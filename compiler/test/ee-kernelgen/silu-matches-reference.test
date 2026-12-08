@@ -1,0 +1,13 @@
+// The generated sigmoid kernels give the C reference's bits: their assembly, run
+// by Inputs/silu_simulator.py on 4027 inputs (random, both sides of the
+// +-88 clamp, +-0, +-inf, NaN, denormals) at counts 1, 2, 3, 7 and all of
+// them, matches ref_expf / ref_sigmoidf written out in Python, output for
+// output: ee_silu in place, and ee_sigmoid_gate with its gate a separate
+// array (where a NaN gate must still give NaN) and the output itself.
+// The kernels are built in esppie, so they have no host lowering; this
+// checks the assembly itself. The simulator also checks, at every divn.s,
+// that the divide is the ROM's __divsf3 sequence step for step.
+// RUN: ee-kernelgen --emit=asm -o %t.S
+// RUN: %python %S/Inputs/silu_simulator.py %t.S | FileCheck %s
+// CHECK: ee_silu: 4027 inputs, 0 mismatches
+// CHECK: ee_sigmoid_gate: 4027 inputs x 2 layouts, 0 mismatches

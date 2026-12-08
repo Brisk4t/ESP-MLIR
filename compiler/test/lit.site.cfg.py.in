@@ -1,0 +1,14 @@
+@LIT_SITE_CFG_IN_HEADER@
+
+# CMake fills in the @...@ values when it writes build/test/lit.site.cfg.py.
+
+# Where FileCheck and the other LLVM test tools are.
+config.llvm_tools_dir = lit_config.substitute("@LLVM_TOOLS_DIR@")
+# This project's build directory; the ee-* tools are in its bin/.
+config.ee_obj_root = "@EE_BINARY_DIR@"
+
+import lit.llvm
+lit.llvm.initialize(lit_config, config)
+
+# The settings that don't depend on the build live in lit.cfg.py.
+lit_config.load_config(config, "@EE_SOURCE_DIR@/test/lit.cfg.py")

@@ -1,0 +1,34 @@
+// The generated 9-tap depthwise conv computes exactly what the C
+// reference, ref_dwconv9, does: every output bit-identical, on random, large and
+// all-zero inputs, including the first and last four frames, whose
+// out-of-range taps are left out. Lowered to host code with upstream passes,
+// as in dwconv3x3-matches-reference.test, so this checks the pipeline up
+// to esppie-lower-vector (--emit=vector), not PIE.
+//
+// REQUIRES: host-cc
+
+// RUN: ee-kernelgen --emit=vector -o %t.mlir
+// The module holds every kernel, so the host lowering also covers the int8
+// block dots' reduction (-lower-vector-multi-reduction, -convert-ub-to-llvm).
+// RUN: mlir-opt %t.mlir -llvm-request-c-wrappers -lower-affine \
+// RUN:   -lower-vector-multi-reduction -convert-vector-to-scf -convert-scf-to-cf \
+// RUN:   -expand-strided-metadata \
+// RUN:   -lower-affine -convert-vector-to-llvm -finalize-memref-to-llvm \
+// RUN:   -convert-arith-to-llvm -convert-cf-to-llvm -convert-func-to-llvm \
+// RUN:   -convert-ub-to-llvm -reconcile-unrealized-casts -o %t.llvm.mlir
+// RUN: mlir-translate --mlir-to-llvmir %t.llvm.mlir -o %t.ll
+// RUN: llc -O2 -mcpu=native -filetype=obj -relocation-model=pic %t.ll -o %t.kernels.o
+
+// The reference as the S3 runs it: scalar, with each `s += dw * g` fused
+// (madd.s). -fno-tree-vectorize matters: vectorized across channels, the
+// host compiler turns ref_dwconv9's "tap in range" test into a select
+// between the multiply and the add, which then stay unfused and round twice.
+// RUN: %host_cc -O2 -march=native -ffp-contract=fast -fno-tree-vectorize -fno-tree-slp-vectorize \
+// RUN:   -I %repo_root/benchmarker/main/kernels \
+// RUN:   %S/Inputs/dwconv9_harness.c \
+// RUN:   %repo_root/benchmarker/main/kernels/ref_conv.c \
+// RUN:   %repo_root/benchmarker/main/kernels/parallel_rows.c \
+// RUN:   %t.kernels.o -lm -o %t.check
+// RUN: %t.check | FileCheck %s
+
+// CHECK-COUNT-3: ee_dwconv9_t25_c512 {{.*}} outputs: 0 not bit-identical

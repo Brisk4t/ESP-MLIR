@@ -1,0 +1,39 @@
+// The 3x3 depthwise kernels, before and after the pipeline.
+
+// The builder: two depthwise convolutions over slices, column 0 with the
+// filter's last two columns, the rest with the whole filter.
+// RUN: ee-kernelgen --emit=linalg | FileCheck %s --check-prefix=LINALG
+
+// LINALG-LABEL: func.func @ee_dwconv3x3_s2_o8_w20_c128(
+// LINALG-SAME:      tensor<1x17x20x128xf32> {esppie.name = "input"}, %{{.*}}: tensor<3x3x128xf32> {esppie.name = "filter"}, %{{.*}}: tensor<1x8x10x128xf32> {esppie.name = "output"})
+// LINALG:         tensor.extract_slice %{{.*}}[0, 1, 0] [3, 2, 128]
+// LINALG:         linalg.depthwise_conv_2d_nhwc_hwc {dilations = dense<1> : tensor<2xi64>, strides = dense<2> : tensor<2xi64>}
+// LINALG-SAME:      tensor<1x17x2x128xf32>, tensor<3x2x128xf32>
+// LINALG:         linalg.depthwise_conv_2d_nhwc_hwc
+// LINALG-SAME:      tensor<1x17x19x128xf32>, tensor<3x3x128xf32>
+
+// Before esppie (--emit=vector): buffers, written in place, returning nothing; loops
+// over pixels and groups of 8 channels; 8 sums carried in registers across
+// the 3 tap rows, starting from zero; one store per pixel.
+// RUN: ee-kernelgen --emit=vector | FileCheck %s
+
+// CHECK-LABEL: func.func @ee_dwconv3x3_s2_o8_w20_c128(
+// CHECK-SAME:      memref<1x17x20x128xf32> {{{.*}}}, %{{.*}}: memref<3x3x128xf32> {{{.*}}}, %{{.*}}: memref<1x8x10x128xf32> {{{.*}}}) {
+// CHECK-NOT:     linalg.
+// CHECK-NOT:     memref.alloc
+// CHECK-NOT:     memref.copy
+// CHECK:         %[[ZERO:.*]] = arith.constant dense<0.000000e+00> : vector<8xf32>
+// CHECK:         scf.for
+// CHECK:           scf.for %{{.*}} = %c0 to %c128 step %c8
+// CHECK:             scf.for %{{.*}} = %c0 to %c3 step %c1 iter_args(%{{.*}} = %[[ZERO]]) -> (vector<8xf32>)
+// CHECK-COUNT-2:       vector.fma {{.*}} : vector<8xf32>
+// CHECK:               scf.yield
+// CHECK:             vector.transfer_write
+// CHECK:         scf.for
+// CHECK:           scf.for
+// CHECK:             scf.for %{{.*}} = %c0 to %c128 step %c8
+// CHECK:               scf.for %{{.*}} = %c0 to %c3 step %c1 iter_args(%{{.*}} = %[[ZERO]]) -> (vector<8xf32>)
+// CHECK-COUNT-3:         vector.fma {{.*}} : vector<8xf32>
+// CHECK:                 scf.yield
+// CHECK:               vector.transfer_write
+// CHECK:         return{{$}}

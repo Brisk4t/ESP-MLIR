@@ -1,0 +1,8 @@
+# ESP-IDF output. sdkconfig is generated from sdkconfig.defaults.
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+
+# kernel_bench.py output
+runs/

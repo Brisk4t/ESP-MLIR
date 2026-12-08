@@ -1,0 +1,15 @@
+# The benchmark's C style: 4-space indent, 100 columns, a function's
+# opening brace on its own line, and `{ a, b }` initializers with spaces
+# inside, as the buffer specs are written.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  BeforeElse: true
+Cpp11BracedListStyle: false
+
+# An initializer whose last element ends with a comma is laid out one
+# element per line. That is how each bench_case in a k_cases table is
+# written: end it with `.tol = ...,` and every field gets its own line.

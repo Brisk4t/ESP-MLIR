@@ -1,0 +1,45 @@
+// The int8 block dots all the way to assembly, matching the hand-written
+// pie_q8_block_dots: a bnez_loop over the 16 rows around a loopnez over the
+// 4 groups. Each group is one 128-term dot: ACCX zeroed, the first chunks
+// of the activation and the weights loaded, then 7 fused multiply-adds that
+// each load the next weight chunk, with the next activation chunk loaded
+// between them, a last plain multiply-add, and the sum read out of ACCX
+// and stored. Every load is used two instructions later, not one.
+// RUN: ee-kernelgen --emit=asm | FileCheck %s
+
+// CHECK-LABEL: ee_q8_block_dots_r16_g4:
+// CHECK-NEXT:  entry   sp, 32
+// CHECK-NEXT:  movi    [[ROWS:a[0-9]+]], 16
+// CHECK-NEXT:  [[ROW:\.L[a-z0-9_]+]]:
+// CHECK-NEXT:  movi    [[GROUPS:a[0-9]+]], 4
+// CHECK-NEXT:  loopnez [[GROUPS]], [[END:\.L[a-z0-9_]+]]
+// CHECK-NEXT:  ee.zero.accx
+// CHECK-NEXT:  ee.vld.128.ip q0, [[X:a2]], 16
+// CHECK-NEXT:  ee.vld.128.ip q1, [[W:a3]], 16
+// CHECK-NEXT:  ee.vld.128.ip q2, [[X]], 16
+// CHECK-NEXT:  ee.vmulas.s8.accx.ld.ip q0, [[W]], 16, q0, q1
+// CHECK-NEXT:  ee.vld.128.ip q1, [[X]], 16
+// CHECK-NEXT:  ee.vmulas.s8.accx.ld.ip q0, [[W]], 16, q2, q0
+// CHECK-NEXT:  ee.vld.128.ip q2, [[X]], 16
+// CHECK-NEXT:  ee.vmulas.s8.accx.ld.ip q0, [[W]], 16, q1, q0
+// CHECK-NEXT:  ee.vld.128.ip q1, [[X]], 16
+// CHECK-NEXT:  ee.vmulas.s8.accx.ld.ip q0, [[W]], 16, q2, q0
+// CHECK-NEXT:  ee.vld.128.ip q2, [[X]], 16
+// CHECK-NEXT:  ee.vmulas.s8.accx.ld.ip q0, [[W]], 16, q1, q0
+// CHECK-NEXT:  ee.vld.128.ip q1, [[X]], 16
+// CHECK-NEXT:  ee.vmulas.s8.accx.ld.ip q0, [[W]], 16, q2, q0
+// CHECK-NEXT:  ee.vld.128.ip q2, [[X]], 16
+// CHECK-NEXT:  ee.vmulas.s8.accx.ld.ip q0, [[W]], 16, q1, q0
+// CHECK-NEXT:  ee.vmulas.s8.accx q2, q0
+// CHECK-NEXT:  rur.accx_0 [[SUM:a[0-9]+]]
+// CHECK-NEXT:  s32i    [[SUM]], [[DOTS:a4]], 0
+// CHECK-NEXT:  addi    [[DOTS]], [[DOTS]], 4
+// CHECK-NEXT:  [[END]]:
+
+// The weights and dots pointers end each row where the next one starts;
+// the activation goes back to the start of the frame (4 groups x 128).
+// CHECK-NEXT:  movi    [[REWIND:a[0-9]+]], -512
+// CHECK-NEXT:  add     [[X]], [[X]], [[REWIND]]
+// CHECK-NEXT:  addi    [[ROWS]], [[ROWS]], -1
+// CHECK-NEXT:  bnez    [[ROWS]], [[ROW]]
+// CHECK-NEXT:  retw

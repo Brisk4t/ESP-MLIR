@@ -1,0 +1,30 @@
+// The 3x3 depthwise kernels all the way to assembly: three nested
+// bnez_loops around a loopnez over the 3 tap rows, which loads each tap's
+// input and filter rows a quarter (4 floats) at a time right before the
+// madd.s that use them, then two stores per pixel.
+// RUN: ee-kernelgen --emit=asm | FileCheck %s
+
+// CHECK-LABEL: ee_dwconv3x3_s2_o8_w20_c128:
+// CHECK-NEXT:  entry   sp, 32
+
+// Column 0: 2 tap columns x 2 quarters per tap row. The 8 sums start at
+// zero.
+// CHECK:       wfr     f7, {{a[0-9]+}}
+// CHECK-NEXT:  movi    [[TAPS:a[0-9]+]], 3
+// CHECK:       loopnez [[TAPS]], [[END:\.L[a-z0-9_]+]]
+// CHECK-COUNT-4: ee.ldf.128.{{ip|xp}} f11, f10, f9, f8,
+// CHECK-NOT:   ee.ldf.128.{{ip|xp}} f11, f10, f9, f8,
+// CHECK:       [[END]]:
+// CHECK-NEXT:  ee.stf.128.ip f3, f2, f1, f0, [[OUTPUT:a[0-9]+]], 16
+// CHECK-NEXT:  ee.stf.128.ip f7, f6, f5, f4, [[OUTPUT]], 16
+
+// Columns 1..: all 3 tap columns.
+// CHECK:       wfr     f7, {{a[0-9]+}}
+// CHECK-NEXT:  movi    [[TAPS:a[0-9]+]], 3
+// CHECK:       loopnez [[TAPS]], [[END:\.L[a-z0-9_]+]]
+// CHECK-COUNT-6: ee.ldf.128.{{ip|xp}} f11, f10, f9, f8,
+// CHECK-NOT:   ee.ldf.128.{{ip|xp}} f11, f10, f9, f8,
+// CHECK:       [[END]]:
+// CHECK-NEXT:  ee.stf.128.ip f3, f2, f1, f0, [[OUTPUT:a[0-9]+]], 16
+// CHECK-NEXT:  ee.stf.128.ip f7, f6, f5, f4, [[OUTPUT]], 16
+// CHECK:       retw

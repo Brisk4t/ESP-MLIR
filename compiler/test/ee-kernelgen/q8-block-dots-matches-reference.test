@@ -1,0 +1,27 @@
+// The generated int8 block dots compute exactly what pie_q8_block_dots
+// does: every 128-term dot identical, on random inputs, the largest and the
+// most negative sums int8 inputs can give, and all zeros. Lowered to host
+// code with upstream passes, as in dwconv9-matches-reference.test, so this
+// checks the pipeline up to esppie-lower-vector (--emit=vector), not PIE.
+// The host lowering also needs the reduction itself lowered
+// (-lower-vector-multi-reduction) and the ub.poison that leaves behind.
+//
+// REQUIRES: host-cc
+
+// RUN: ee-kernelgen --emit=vector -o %t.mlir
+// RUN: mlir-opt %t.mlir -llvm-request-c-wrappers -lower-affine \
+// RUN:   -lower-vector-multi-reduction -convert-vector-to-scf -convert-scf-to-cf \
+// RUN:   -expand-strided-metadata \
+// RUN:   -lower-affine -convert-vector-to-llvm -finalize-memref-to-llvm \
+// RUN:   -convert-arith-to-llvm -convert-cf-to-llvm -convert-func-to-llvm \
+// RUN:   -convert-ub-to-llvm -reconcile-unrealized-casts -o %t.llvm.mlir
+// RUN: mlir-translate --mlir-to-llvmir %t.llvm.mlir -o %t.ll
+// RUN: llc -O2 -filetype=obj -relocation-model=pic %t.ll -o %t.kernels.o
+
+// RUN: %host_cc -O2 %S/Inputs/q8_block_dots_harness.c %t.kernels.o -o %t.check
+// RUN: %t.check | FileCheck %s
+
+// CHECK:       ee_q8_block_dots_r16_g4 random   64 dots: 0 differ
+// CHECK-NEXT:  ee_q8_block_dots_r16_g4 minimum  64 dots: 0 differ (reference range 2097152 .. 2097152)
+// CHECK-NEXT:  ee_q8_block_dots_r16_g4 opposite 64 dots: 0 differ (reference range -2080768 .. -2080768)
+// CHECK-NEXT:  ee_q8_block_dots_r16_g4 zero     64 dots: 0 differ (reference range 0 .. 0)

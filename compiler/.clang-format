@@ -1,0 +1,32 @@
+# Same style as MLIR (llvm-project/mlir/.clang-format), so code in this
+# compiler reads like the upstream code it builds on.
+BasedOnStyle: LLVM
+ColumnLimit: 100
+AlwaysBreakTemplateDeclarations: Yes
+LineEnding: LF
+WrapNamespaceBodyWithEmptyLines: Never
+
+# Nothing follows a closing brace on its line: `else`, `catch` and the
+# `while` of a do-while start a new line.
+BreakBeforeBraces: Custom
+BraceWrapping:
+  BeforeElse: true
+  BeforeCatch: true
+  BeforeWhile: true
+
+# A call or declaration that wraps after its opening bracket puts the
+# closing bracket on its own line, lined up with the start of the statement.
+AlignAfterOpenBracket: BlockIndent
+
+# Every if, else, for, while and do body gets braces, even a one-line body,
+# and the body always goes on its own line.
+InsertBraces: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+
+# A blank line separates each function, class, struct and enum definition
+# from what comes before and after it.
+SeparateDefinitionBlocks: Always
+# Function bodies always go on their own lines, even one-line ones.
+AllowShortFunctionsOnASingleLine: None

@@ -1,0 +1,41 @@
+menu "Kernel benchmark"
+
+config BENCH_ITERS
+    int "Most timed calls per kernel and implementation"
+    range 1 1000
+    default 20
+
+config BENCH_BUDGET_MS
+    int "Time budget per kernel and implementation (ms)"
+    default 1500
+    help
+        Slow kernels get fewer calls (at least 3, at most BENCH_ITERS) so a
+        full run stays short.
+
+config BENCH_FILTER
+    string "Only run cases whose group/op contains this text"
+    default ""
+    help
+        Matched against "group/op", e.g. "linear/" or "q8_gemm". Empty
+        runs everything. Used by a bare "start"; "start <filter>" on the
+        console overrides it.
+
+config BENCH_DUAL_CORE
+    bool "Split row-parallel kernels across both cores"
+    default y
+    help
+        Installs the second-core worker behind parallel_rows for timing.
+        Memory is always measured with one core, so all of a kernel's stack
+        lands on the measured task.
+
+config BENCH_TASK_STACK
+    int "Benchmark task stack (bytes)"
+    default 32768
+
+config BENCH_MEM_STACK
+    int "Stack of the memory-measurement task (bytes)"
+    default 32768
+    help
+        Must exceed the deepest kernel's stack use.
+
+endmenu

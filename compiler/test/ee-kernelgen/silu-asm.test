@@ -1,0 +1,70 @@
+// The SiLU's schedule (lib/Kernels/Silu.cpp): the constants built once,
+// element 0's exp, then a loopnez that runs count - 1 times with element
+// i's divide interleaved instruction by instruction with element i + 1's
+// exp, and the last element's divide on its own.
+// RUN: ee-kernelgen --emit=asm | FileCheck %s
+
+// CHECK-LABEL: ee_silu:
+// CHECK-NEXT:  entry   sp, 32
+// The first constant, 0x7fffffff: (1023 << 11 | 2047) << 10 | 1023.
+// CHECK-NEXT:  movi    [[MASK:a[0-9]+]], 1023
+// CHECK-NEXT:  slli    [[MASK]], [[MASK]], 11
+
+// Element 0's exp reads data[0] and ends picking its numerator and
+// denominator on x's sign.
+// CHECK:       l32i    [[BITS:a[0-9]+]], a2, 0
+// CHECK-NEXT:  and     {{a[0-9]+}}, [[BITS]], [[MASK]]
+// CHECK:       movgez.s [[NUMERATOR:f[0-9]+]], {{f[0-9]+}}, [[BITS]]
+// CHECK-NEXT:  movgez.s [[DENOMINATOR:f[0-9]+]], {{f[0-9]+}}, [[BITS]]
+
+// count - 1 iterations. Each starts element i's divide and, one
+// instruction later, element i + 1's load of data[i + 1].
+// CHECK-NEXT:  addi    a3, a3, -1
+// CHECK-NEXT:  loopnez a3, [[END:\.L[a-z0-9_]+]]
+// CHECK-NEXT:  div0.s  {{f[0-9]+}}, [[DENOMINATOR]]
+// CHECK-NEXT:  l32i    [[NEXT_BITS:a[0-9]+]], a2, 4
+// CHECK-NEXT:  nexp01.s {{f[0-9]+}}, [[DENOMINATOR]]
+// CHECK-NEXT:  and     {{a[0-9]+}}, [[NEXT_BITS]], [[MASK]]
+
+// Element i is stored over data[i]; element i + 1's numerator and
+// denominator end in the registers the loop carries them in, with no copy.
+// CHECK:       divn.s
+// CHECK:       lsi     [[INPUT:f[0-9]+]], a2, 0
+// CHECK:       ssi     {{f[0-9]+}}, a2, 0
+// CHECK:       movgez.s [[NUMERATOR]], {{f[0-9]+}}, [[NEXT_BITS]]
+// CHECK-NEXT:  movgez.s [[DENOMINATOR]], {{f[0-9]+}}, [[NEXT_BITS]]
+// CHECK-NEXT:  addi    a2, a2, 4
+// CHECK-NEXT:  [[END]]:
+
+// The last element: the ROM's divide sequence, uninterleaved, then the
+// store.
+// CHECK-NEXT:  div0.s
+// CHECK-NEXT:  nexp01.s
+// CHECK-NEXT:  const.s {{f[0-9]+}}, 1
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  mov.s
+// CHECK-NEXT:  mov.s
+// CHECK-NEXT:  nexp01.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  const.s {{f[0-9]+}}, 1
+// CHECK-NEXT:  const.s {{f[0-9]+}}, 0
+// CHECK-NEXT:  neg.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  mkdadj.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  const.s {{f[0-9]+}}, 1
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  neg.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  maddn.s
+// CHECK-NEXT:  addexpm.s
+// CHECK-NEXT:  addexp.s
+// CHECK-NEXT:  divn.s  [[QUOTIENT:f[0-9]+]]
+// CHECK-NEXT:  lsi     [[LAST:f[0-9]+]], a2, 0
+// CHECK-NEXT:  mul.s   [[PRODUCT:f[0-9]+]], [[LAST]], [[QUOTIENT]]
+// CHECK-NEXT:  ssi     [[PRODUCT]], a2, 0
+// CHECK-NEXT:  retw
+// CHECK-NEXT:  .size ee_silu, .-ee_silu

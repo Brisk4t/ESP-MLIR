@@ -1,0 +1,59 @@
+// The C header for the generated kernels: a declaration per kernel, the
+// output argument (the one the kernel returns) non-const, the others const,
+// named by the builders, each ending in EE_KERNEL_ATTRIBUTES.
+// RUN: ee-kernelgen --emit=header | FileCheck %s
+
+// It compiles as C, as is and with the kernels made weak.
+// RUN: ee-kernelgen --emit=header -o %t.h
+// RUN: %if host-cc %{ %host_cc -fsyntax-only -x c %t.h %}
+// RUN: %if host-cc %{ %host_cc -fsyntax-only -x c -D'EE_KERNEL_ATTRIBUTES=__attribute__((weak))' %t.h %}
+
+// CHECK:       #include <stdint.h>
+// CHECK:       #ifndef EE_KERNEL_ATTRIBUTES
+// CHECK-NEXT:  #define EE_KERNEL_ATTRIBUTES
+// CHECK-NEXT:  #endif
+
+// CHECK:       /* ee_dwconv3x3_s2_o17_w40_c128
+// CHECK-NEXT:   *   input   float[1][35][40][128]
+// CHECK-NEXT:   *   filter  float[3][3][128]
+// CHECK-NEXT:   *   output  float[1][17][20][128]   written
+// CHECK-NEXT:   */
+// CHECK-NEXT:  void ee_dwconv3x3_s2_o17_w40_c128(const float *input, const float *filter, float *output)
+// CHECK-NEXT:      EE_KERNEL_ATTRIBUTES;
+
+// CHECK:       void ee_dwconv3x3_s2_o8_w20_c128(const float *input, const float *filter, float *output)
+
+// CHECK:       /* ee_dwconv9_t25_c512
+// CHECK-NEXT:   *   input   float[1][25][512]
+// CHECK-NEXT:   *   filter  float[9][512]
+// CHECK-NEXT:   *   output  float[1][25][512]   written
+// CHECK-NEXT:   */
+// CHECK-NEXT:  void ee_dwconv9_t25_c512(const float *input, const float *filter, float *output)
+
+// Integer buffers are int8_t / int32_t; the types line up after the
+// longest name.
+// CHECK:       /* ee_q8_block_dots_r16_g4
+// CHECK-NEXT:   *   activation int8_t[4][128]
+// CHECK-NEXT:   *   weights    int8_t[16][4][128]
+// CHECK-NEXT:   *   dots       int32_t[16][4]   written
+// CHECK-NEXT:   */
+// CHECK-NEXT:  void ee_q8_block_dots_r16_g4(const int8_t *activation, const int8_t *weights, int32_t *dots)
+// CHECK-NEXT:      EE_KERNEL_ATTRIBUTES;
+
+// A kernel built in esppie declares the C types its builder gives.
+// CHECK:       /* ee_silu
+// CHECK-NEXT:   *   data    float[count]   written, in place
+// CHECK-NEXT:   *   count   uint32_t, 1 or more
+// CHECK-NEXT:   */
+// CHECK-NEXT:  void ee_silu(float *data, uint32_t count)
+// CHECK-NEXT:      EE_KERNEL_ATTRIBUTES;
+
+// CHECK:       /* ee_sigmoid_gate
+// CHECK-NEXT:   *   output  float[count]   written, output[i] *= sigmoid(gate[i])
+// CHECK-NEXT:   *   gate    float[count]; may be output
+// CHECK-NEXT:   *   count   uint32_t, 1 or more
+// CHECK-NEXT:   */
+// CHECK-NEXT:  void ee_sigmoid_gate(float *output, const float *gate, uint32_t count)
+// CHECK-NEXT:      EE_KERNEL_ATTRIBUTES;
+
+// CHECK:       #endif /* EE_KERNELS_H */
