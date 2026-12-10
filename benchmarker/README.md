@@ -1,5 +1,7 @@
 # Benchmarker
 
+![Benchmarker](../images/Benchmarker.png)
+
 ESP-IDF firmware that runs each kernel on an ESP32-S3 in up to three
 versions, checks their outputs against each other, and measures time, stack
 and heap:
