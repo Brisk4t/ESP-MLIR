@@ -27,6 +27,8 @@ The ESP32-S3 has vector instructions for DSP / ML workloads but they are not exp
 
 Against hand written kernels the MLIR-generated assembly handily beats every operator that can take advantage of the ESP32-S3's vector instructions.
 
+**ESP-MLIR shows a mean improvement of ~3.5x as benchmarked with `/benchmarker`**
+
 More optimized MLIR kernels might fare better, however I'm leaning toward adding Torch-MLIR support so that kernels themselves don't need to be written in MLIR dialects.
 
 ![Speedup](images/SpeedUp.png)
@@ -67,9 +69,15 @@ cmake -G Ninja -S compiler -B compiler/build \
   -DCMAKE_BUILD_TYPE=Release
 ninja -C compiler/build check-ee        # build, and run the tests
 
-compiler/build/bin/ee-kernelgen --emit=asm    -o ee_kernels.S
-compiler/build/bin/ee-kernelgen --emit=header -o ee_kernels.h
+compiler/build/bin/ee-kernelgen --emit=asm    -o benchmarker/main/mlir/ee_kernels.S
+compiler/build/bin/ee-kernelgen --emit=header -o benchmarker/main/mlir/ee_kernels.h
 ```
+
+## Benchmarker
+
+A quick benchmarker utility under `/benchmarker` times and displays the ops for a visual comparison reference.
+
+![Benchmarker](/images/Benchmarker.png)
 
 ## The kernels
 
@@ -105,7 +113,6 @@ ee_silu(data, 256);
 - Each kernel runs on the calling core and is placed in IRAM.
 - The header has no `extern "C"`, so wrap the `#include` in one from C++.
 
-## Measure them on a board
 
 See [benchmarker/README.md](benchmarker/README.md).
 
@@ -114,3 +121,10 @@ See [benchmarker/README.md](benchmarker/README.md).
 Apache 2.0, see [LICENSE](LICENSE). The C reference kernels in
 `benchmarker/main/kernels/` are modified from Apache 2.0 code by Andris
 Gauracs.
+
+
+## Contributing
+
+ESP-MLIR is an extremely early prototype that I made just to learn more about LLVM and MLIR alongside my university compiler design course. I am NOT an expert. 
+
+Any contributions are welcome and if your PRs are well annotated they might even help me learn! 
