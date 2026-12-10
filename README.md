@@ -1,21 +1,49 @@
-# ESP-MLIR
+<div align="center">
 
-An MLIR compiler that generates ESP32-S3 vector (PIE, `ee.*`) kernels. Its
-output is two files:
+<h1>
+ESP-MLIR
+<br>
+<sub>An MLIR compiler that generates ESP32-S3 vector PIE kernels.
+
+
+![MLIRESP](images/MLIRESP.png)
+
+
+
+</div>
+
+<div align="center">
+
+<a href="https://www.espressif.com/"><img src="https://img.shields.io/badge/Espressif-E7352C?logo=espressif&amp;logoColor=white&amp;style=flat-square" alt="Espressif" height="40"></a> <a href="https://llvm.org/"><img src="https://img.shields.io/badge/LLVM-262D3A?logo=llvm&amp;logoColor=white&amp;style=flat-square" alt="LLVM" height="40"></a> <a href="https://mlir.llvm.org/"><img src="https://img.shields.io/badge/MLIR-5A67D8?style=flat-square" alt="MLIR" height="40"></a>
+
+The ESP32-S3 has vector instructions for DSP / ML workloads but they are not exposed through the vendor API. The only option to use them is to either write custom assembly or use ESP-DL, the high-level wrapper around it. Even then not all operators are supported through these.
+
+**ESP-MLIR** aims to bridge the gap between the vendor-specific assembly instructions and higher level code (just MLIR dialects right now) by emitting .S and .h files that can be imported into programs with bespoke kernel op requirements. 
+
+</div>
+
+
+# Results (Preliminary)
+
+Against hand written kernels the MLIR-generated assembly handily beats every operator that can take advantage of the ESP32-S3's vector instructions.
+
+More optimized MLIR kernels might fare better, however I'm leaning toward adding Torch-MLIR support so that kernels themselves don't need to be written in MLIR dialects.
+
+![Speedup](images/SpeedUp.png)
+
+## Getting Started
+
+The compiler can output two files:
 
 - `ee_kernels.S`: the kernels, as assembly the ESP-IDF toolchain accepts
 - `ee_kernels.h`: their C declarations, with each buffer's shape
-
-Add both to any ESP-IDF project. That project doesn't need MLIR or anything
-else from this repository.
 
 ```text
 compiler/      the MLIR compiler: kernel builders → passes → .S and .h
 benchmarker/   ESP-IDF firmware that checks and times the kernels on a board
 ```
 
-The compiler runs on its own. The benchmarker is there to measure its output
-against plain C and hand-written PIE assembly.
+To start benchmarking things, you will need an ESP32-S3, preferably an **N16R8** (16MB QSPI flash and 8MB PSRAM) if you also plan on running a small STT transformer model on it. 
 
 ## Generate the kernels
 
