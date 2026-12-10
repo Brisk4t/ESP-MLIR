@@ -14,7 +14,7 @@ ESP-MLIR
 
 <div align="center">
 
-<a href="https://www.espressif.com/"><img src="https://img.shields.io/badge/Espressif-E7352C.svg?style=for-the-badge&amp;logo=espressif&amp;logoColor=white&amp;logoSize=auto" alt="Espressif"></a> <a href="https://llvm.org/"><img src="https://img.shields.io/badge/LLVM-262D3A.svg?style=for-the-badge&amp;logo=llvm&amp;logoColor=white&amp;logoSize=auto" alt="LLVM"></a> <a href="https://mlir.llvm.org/"><img src="https://img.shields.io/badge/MLIR-1B466C.svg?style=for-the-badge&amp;logoSize=auto" alt="MLIR"></a>
+<a href="https://www.espressif.com/"><img src="https://img.shields.io/badge/Espressif-E7352C.svg?style=for-the-badge&amp;logo=espressif&amp;logoColor=white&amp;logoSize=auto" alt="Espressif"></a> <a href="https://llvm.org/"><img src="https://img.shields.io/badge/LLVM-262D3A.svg?style=for-the-badge&amp;logo=llvm&amp;logoColor=white&amp;logoSize=auto" alt="LLVM"></a> <a href="https://mlir.llvm.org/"><img src="https://img.shields.io/badge/MLIR-1B466C.svg?style=for-the-badge&amp;logoSize=auto" alt="MLIR"></a> <img src="https://img.shields.io/badge/c++-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white&logoSize=auto" alt="C++"/>  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3776AB.svg?style=for-the-badge&amp;logo=python&amp;logoColor=ffdd54&amp;logoSize=auto" alt="Python"></a>
 
 The ESP32-S3 has vector SIMD instructions for DSP / ML workloads but they are not exposed through the vendor API. The only option to use them is to either write custom assembly or use ESP-DL, the high-level wrapper around it. Even then not all operators are supported through these.
 
