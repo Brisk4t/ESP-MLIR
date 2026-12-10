@@ -14,7 +14,7 @@ ESP-MLIR
 
 <div align="center">
 
-<a href="https://www.espressif.com/"><img src="https://img.shields.io/badge/Espressif-E7352C?logo=espressif&amp;logoColor=white&amp;style=flat-square" alt="Espressif" height="40"></a> <a href="https://llvm.org/"><img src="https://img.shields.io/badge/LLVM-262D3A?logo=llvm&amp;logoColor=white&amp;style=flat-square" alt="LLVM" height="40"></a> <a href="https://mlir.llvm.org/"><img src="https://img.shields.io/badge/MLIR-5A67D8?style=flat-square" alt="MLIR" height="40"></a>
+<a href="https://www.espressif.com/"><img src="https://img.shields.io/badge/Espressif-E7352C.svg?style=for-the-badge&amp;logo=espressif&amp;logoColor=white&amp;logoSize=auto" alt="Espressif"></a> <a href="https://llvm.org/"><img src="https://img.shields.io/badge/LLVM-262D3A.svg?style=for-the-badge&amp;logo=llvm&amp;logoColor=white&amp;logoSize=auto" alt="LLVM"></a> <a href="https://mlir.llvm.org/"><img src="https://img.shields.io/badge/MLIR-1B466C.svg?style=for-the-badge&amp;logoSize=auto" alt="MLIR"></a>
 
 The ESP32-S3 has vector SIMD instructions for DSP / ML workloads but they are not exposed through the vendor API. The only option to use them is to either write custom assembly or use ESP-DL, the high-level wrapper around it. Even then not all operators are supported through these.
 
